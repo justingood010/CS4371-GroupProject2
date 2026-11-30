@@ -6,6 +6,9 @@ SafeStay: An LLM-Assisted Trip Planner Built on Open City Data
 - [Prerequisites](#prerequisites)
 - [Task 1](#task-1-incident-data-pipeline-with-spark)
 - [Task 2](#task-2-monthly-neighbourhood-outlook)
+- [Task 4](#task-4-hotel-search)
+- [Task 6](#task-6-best-month-to-visit)
+- [Task 8](#task-8-places-to-visit)
 
 ## Features
 * **Police Incident Reports:** Compares crime levels in specific neighborhoods.
@@ -49,4 +52,36 @@ python ./IncidentExtract.py
 ### Run Monthly Outlook Script
 ```powershell
 python src/monthlyOutlook.py
+```
+
+## Task 4: Hotel Search
+
+### Download Neighbourhood Boundaries
+Uses the same App Token as Task 1. Only needs to be run once.
+```powershell
+python src/CommunityAreas.py
+```
+
+### Run Hotel Search Script
+Check-in must be a future date. Add `--live` to ignore cached prices.
+```powershell
+python src/hotelSearch.py --check-in 2027-03-12 --nights 3 --guests 2 --budget 180 --month July
+```
+
+## Task 6: Best Month to Visit
+
+### Add Temperature Data
+Place `city_temperature.csv` from Homework 2/4 in the `data` folder.
+
+### Run Best Months Script
+```powershell
+python src/bestMonths.py --temps data/city_temperature.csv
+```
+
+## Task 8: Places to Visit
+
+### Run Places to Visit Script
+Requires Tasks 1 and 4 to be run first, and a Groq API key in your `.env` file.
+```powershell
+python src/placesToVisit.py --months July December --budget 200
 ```
