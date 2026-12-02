@@ -75,7 +75,7 @@ Place `city_temperature.csv` from Homework 2/4 in the `data` folder.
 
 ### Run Best Months Script
 ```powershell
-python src/bestMonths.py --temps data/city_temperature.csv
+python src/bestMonths.py --temps data/raw/city_temperature.csv
 ```
 
 ## Task 8: Places to Visit

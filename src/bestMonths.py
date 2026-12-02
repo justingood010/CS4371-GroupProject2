@@ -16,7 +16,7 @@ incident total changes much less from month to month and says little about one v
 (reported incidents are not the same as risk). So weather gets most of the weight and incidents
 act as a tie-breaker between months with similar weather.
 
-Run:     python src/bestMonths.py [--temps data/city_temperature.csv]
+Run:     python src/bestMonths.py [--temps data/raw/city_temperature.csv]
 Output:  outputs/t6_best_months.csv
 """
 import argparse
