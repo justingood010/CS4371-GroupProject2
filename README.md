@@ -40,8 +40,8 @@ pip install -r requirements.txt
 
 ### Run Scripts
 ```powershell
-python ./src/IncidentCleaning.py
-python ./IncidentExtract.py
+python /src/IncidentCleaning.py
+python /src/IncidentExtract.py
 ```
 
 ## Task 2: Monthly Neighbourhood Outlook
