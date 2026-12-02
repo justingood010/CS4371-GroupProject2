@@ -34,7 +34,6 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # 2. DATA PROCESSING FUNCTIONS (Keep these exactly as they are)
 def calculate_monthly_metrics(df, month_int):
-    # ... (Your existing code here, no changes) ...
     all_areas = df['community_area'].unique()
     df_filtered = df[df['month'] == month_int]
     city_total_month = df_filtered['total_incidents'].sum()
@@ -64,7 +63,6 @@ def calculate_monthly_metrics(df, month_int):
     return result_df
 
 def get_top_and_bottom_lists(df_metrics):
-    # ... (Your existing code here, no changes) ...
     cols_incidents = ['community_area', 'avg_incidents', 'person_share_pct', 'property_share_pct']
     cols_seasonal = ['community_area', 'seasonal_change_ratio', 'person_share_pct', 'property_share_pct']
 
