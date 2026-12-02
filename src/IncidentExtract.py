@@ -1,41 +1,36 @@
 import os
-import json
-import time
-import hashlib
-import requests
 import pandas as pd
+import time
 from pathlib import Path
 from dotenv import load_dotenv
+from api_cache import cached_get  # Import the helper
 
-# Load environment variables from .env file
+# Setup
 load_dotenv()
-
-# Get the token securely
 APP_TOKEN = os.getenv("CHICAGO_APP_TOKEN")
-if not APP_TOKEN:
-    raise ValueError("API Token not found! Make sure you have a .env file with CHICAGO_APP_TOKEN.")
 
-# Setup folders
-CACHE_DIR = Path("data/cache")
-DATA_RAW_DIR = Path("data/raw")
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
-DATA_RAW_DIR.mkdir(parents=True, exist_ok=True)
+if not APP_TOKEN:
+    raise ValueError("API Token not found! Check your .env file.")
 
 URL = "https://data.cityofchicago.org/resource/ijzp-q8t2.json"
 headers = {"X-App-Token": APP_TOKEN}
+
+DATA_RAW_DIR = Path("data/raw")
+DATA_RAW_DIR.mkdir(parents=True, exist_ok=True)
 
 start_date = "2022-01-01T00:00:00"
 end_date = "2025-01-01T00:00:00"
 where_clause = f"date >= '{start_date}' AND date < '{end_date}'"
 
-limit = 20000
+# Use a limit of 20000. 
+# The api_cache script will handle the 503 errors automatically by retrying
+limit = 50000 
 offset = 0
 all_data = []
 
-print("Starting download (with caching)...")
+print("Starting download (using shared api_cache)...")
 
 while True:
-    # Setup parameters
     params = {
         "$where": where_clause,
         "$limit": limit,
@@ -43,73 +38,47 @@ while True:
         "$order": "date ASC"
     }
 
-    # --- CACHING LOGIC ---
-    # Calculate the range for a unique, limit-independent filename
-    start_row = offset
-    end_row = offset + limit
-    cache_filename = CACHE_DIR / f"cache_{start_row}_{end_row}.json"
-
-    if cache_filename.exists():
-        print(f"Cache hit! Loading data from {cache_filename.name}")
-        with open(cache_filename, "r") as f:
-            cache_payload = json.load(f)
-            data = cache_payload["data"]
-    else:
-        print(f"Cache miss. Fetching rows {start_row} to {end_row} from API...")
+    print(f"Requesting offset {offset}...")
+    
+    try:
+        # Use the helper function!
+        # live=False means it will use cache if it exists
+        result = cached_get(
+            service="chicago", 
+            url=URL, 
+            params=params, 
+            headers=headers, 
+            live=False, 
+            retries=5  # It will retry up to 5 times if it hits a 503
+        )
         
-        # Retry logic for 503 errors or network blips
-        max_retries = 4
-        data = []
+        data = result.data
         
-        for attempt in range(max_retries):
-            try:
-                # Wait at least 1 second between all calls
-                time.sleep(1.1) 
-                response = requests.get(URL, headers=headers, params=params)
-                
-                # If the server is busy, wait and retry
-                if response.status_code == 503:
-                    print(f"Server busy (503). Retrying {attempt + 1}/{max_retries} in 5 seconds...")
-                    time.sleep(5) 
-                    continue
-                
-                # Raise an exception for other bad status codes (like 429 or 500)
-                response.raise_for_status()
-                data = response.json()
-                break # Success! Break out of the retry loop
-                
-            except requests.exceptions.RequestException as e:
-                print(f"Request failed (attempt {attempt + 1}): {e}")
-                if attempt == max_retries - 1:
-                    print("Max retries reached for this chunk. Stopping script.")
-                time.sleep(5)
+        if result.source == "cache":
+            print(f"  -> Loaded from cache (Age: {result.age_text()})")
+        elif result.source == "stale-cache":
+            print(f"  -> WARNING: API failed ({result.error}). Used stale cache.")
+        else:
+            print(f"  -> Fetched live from API.")
 
-        # Save the response to cache
-        cache_payload = {
-            "received_at": time.time(),
-            "data": data
-        }
-        with open(cache_filename, "w") as f:
-            json.dump(cache_payload, f)
+    except Exception as e:
+        print(f"Fatal error at offset {offset}: {e}")
+        break
 
-    # If no data is returned, we have reached the end of the dataset
+    # If no data is returned, we have reached the end
     if not data:
         print("Finished retrieving all records.")
         break
 
-    # Add the newly fetched/cached data to our master list
     all_data.extend(data)
     print(f"Retrieved {len(all_data)} total records so far...")
-
-    # Increment offset for the next loop
     offset += limit
 
 # Convert to DataFrame and Save
 if all_data:
     df = pd.DataFrame(all_data)
-    print(f"Total records downloaded: {len(df)}")
+    print(f"\nTotal records downloaded: {len(df)}")
     
-    # Save to the raw data folder
     out_path = DATA_RAW_DIR / "chicago_incidents_2022_2024.parquet"
     df.to_parquet(out_path, index=False)
     print(f"Data saved to {out_path}")
