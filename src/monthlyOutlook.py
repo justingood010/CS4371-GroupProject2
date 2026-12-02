@@ -5,6 +5,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 import re
 from datetime import datetime
+import argparse
 
 # 1. SETUP & CONFIG
 load_dotenv()
@@ -169,5 +170,17 @@ def main(month_name):
             f.write(combined_df.to_markdown(index=False))
 
 if __name__ == "__main__":
-    main("July")
-    main("December")
+    # Set up the argument parser
+    parser = argparse.ArgumentParser(description="Generate Monthly Neighborhood Outlook.")
+    parser.add_argument(
+        "--month", 
+        type=str, 
+        default="July", 
+        help="The month to analyze (e.g., 'July', 'December')."
+    )
+    
+    # Parse the arguments
+    args = parser.parse_args()
+    
+    # Run the main function with the provided month
+    main(args.month)
