@@ -1,3 +1,22 @@
+"""
+Task 1a: Incident Data Extraction Pipeline
+------------------------------------------
+Downloads raw incident reports from the Chicago Open Data API (Socrata) for 
+the specified date range (2022-2024). Utilizes a robust caching mechanism 
+to prevent rate-limiting and avoid unnecessary API calls.
+
+Inputs:
+    - Environment variable: CHICAGO_APP_TOKEN (from .env)
+    - API Endpoint: https://data.cityofchicago.org/resource/ijzp-q8t2.json
+
+Outputs:
+    - data/raw/chicago_incidents_2022_2024.parquet
+    - data/cache/chicago/*.json (Cached API responses)
+
+Sample Run:
+    python src/IncidentExtract.py
+"""
+
 import os
 import pandas as pd
 import time

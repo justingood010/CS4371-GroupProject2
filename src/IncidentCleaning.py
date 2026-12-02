@@ -1,3 +1,21 @@
+"""
+Task 1b: Incident Data Cleaning and Summarization
+-------------------------------------------------
+Loads the raw Parquet data, cleans it (removes duplicates, missing dates, 
+and invalid coordinates), classifies crimes, and aggregates the data by 
+neighborhood, year, and month. Writes progress to a summary text file.
+
+Inputs:
+    - data/raw/chicago_incidents_2022_2024.parquet
+
+Outputs:
+    - data/processed/neighbourhood_month.parquet
+    - outputs/t1_summary.txt
+
+Sample Run:
+    python src/IncidentCleaning.py
+"""
+
 import logging
 import os
 from pyspark.sql import SparkSession

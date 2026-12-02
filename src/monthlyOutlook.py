@@ -1,3 +1,24 @@
+"""
+Task 2: Monthly Neighbourhood Outlook
+-------------------------------------
+Analyzes crime data for a user-specified month (e.g., July). Calculates 
+averages, seasonal changes, and person/property splits. Identifies the top 5, 
+bottom 5, and most seasonal neighbourhoods, and uses an LLM (Groq) to generate 
+a verified, traveler-friendly summary.
+
+Inputs:
+    - data/processed/neighbourhood_month.parquet
+    - Environment variable: GROQ_API_KEY (from .env)
+    - Command-line argument: --month <Month_Name>
+
+Outputs:
+    - outputs/t2_outlook_<month>.csv
+    - outputs/t2_summary_<month>.md
+
+Sample Run:
+    python src/monthlyOutlook.py --month July
+"""
+
 import os
 import pandas as pd
 import json
