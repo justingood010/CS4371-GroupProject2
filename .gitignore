@@ -1,6 +1,7 @@
 venv/
 .vscode/
 data/
+outputs/
 __pycache__/
 
 .env
