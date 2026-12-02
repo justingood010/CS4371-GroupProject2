@@ -7,6 +7,7 @@ SafeStay: An LLM-Assisted Trip Planner Built on Open City Data
 - [Task 1](#task-1-incident-data-pipeline-with-spark)
 - [Task 2](#task-2-monthly-neighbourhood-outlook)
 - [Task 4](#task-4-hotel-search)
+- [Task 5](#task-5-natural-language-assistant-in-a-web-app)
 - [Task 6](#task-6-best-month-to-visit)
 - [Task 8](#task-8-places-to-visit)
 
@@ -66,6 +67,13 @@ python src/CommunityAreas.py
 Check-in must be a future date. Add `--live` to ignore cached prices.
 ```powershell
 python src/hotelSearch.py --check-in 2027-03-12 --nights 3 --guests 2 --budget 180 --month July
+```
+
+## Task 5: Natural-Language Assistant in a Web App 
+
+### Run the Web App
+```powershell
+streamlit run app.py
 ```
 
 ## Task 6: Best Month to Visit
