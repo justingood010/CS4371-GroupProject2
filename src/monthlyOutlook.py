@@ -130,7 +130,7 @@ def verify_llm_numbers(summary_text, rows_dict):
     return True
 
 # 4. MAIN EXECUTION
-def main(month_name="July"):
+def main(month_name):
     print(f"Processing data for {month_name}...")
     
     # Convert month name to integer (e.g., "July" -> 7)
