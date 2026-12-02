@@ -6,6 +6,7 @@ SafeStay: An LLM-Assisted Trip Planner Built on Open City Data
 - [Prerequisites](#prerequisites)
 - [Task 1](#task-1-incident-data-pipeline-with-spark)
 - [Task 2](#task-2-monthly-neighbourhood-outlook)
+- [Task 3](#task-3-crime-levels-from-llms)
 - [Task 4](#task-4-hotel-search)
 - [Task 5](#task-5-natural-language-assistant-in-a-web-app)
 - [Task 6](#task-6-best-month-to-visit)
@@ -53,6 +54,16 @@ python /src/IncidentExtract.py
 ### Run Monthly Outlook Script
 ```powershell
 python src/monthlyOutlook.py
+```
+## Task 3: Crime Levels from LLMs
+
+### Obtain a Gemini API key
+[Create a Google AI Studio account](https://aistudio.google.com/apikey) and request a free API key, then add it to your `.env` file as `GEMINI_API_KEY=your-key`. Task 3 also uses the Groq key from Task 2.
+
+### Run LLM Ratings Script
+Requires Task 1 to be run first. Add `--live` to ignore cached answers.
+```powershell
+python src/llmRatings.py
 ```
 
 ## Task 4: Hotel Search
