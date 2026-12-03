@@ -58,7 +58,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 FIELDS = ["city", "check_in", "nights", "guests", "max_price_per_night", "month", "preferences"]
-TEST_SET = Path(__file__).parent / "t7_test_set.json"
+TEST_SET = Path("outputs") / "t7_test_set.json"
 APP = Path(__file__).resolve().parent.parent / "app.py"
 OUT = Path("outputs")
 
