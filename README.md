@@ -85,7 +85,7 @@ python src/hotelSearch.py --check-in 2027-03-12 --nights 3 --guests 2 --budget 1
 
 ### Run the Web App
 ```powershell
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
 ## Task 6: Best Month to Visit
