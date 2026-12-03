@@ -10,6 +10,7 @@ SafeStay: An LLM-Assisted Trip Planner Built on Open City Data
 - [Task 4](#task-4-hotel-search)
 - [Task 5](#task-5-natural-language-assistant-in-a-web-app)
 - [Task 6](#task-6-best-month-to-visit)
+- [Task 7](#task-7-evaluating-the-system)
 - [Task 8](#task-8-places-to-visit)
 
 ## Features
@@ -95,6 +96,14 @@ Place `city_temperature.csv` from Homework 2/4 in the `data` folder.
 ### Run Best Months Script
 ```powershell
 python src/bestMonths.py --temps data/raw/city_temperature.csv
+```
+
+## Task 7: Evaluating the System
+
+### Run Evaluation Script
+Test requests are in `src/t7_test_set.json`. Results go to `outputs/t7_evaluation.csv`.
+```powershell
+python src/evaluateSystem.py
 ```
 
 ## Task 8: Places to Visit
