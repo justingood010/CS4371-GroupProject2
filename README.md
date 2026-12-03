@@ -1,4 +1,4 @@
-# CS4372 Group Project 2
+# CS4371 Group Project 2
 SafeStay: An LLM-Assisted Trip Planner Built on Open City Data
 
 ## Table of Contents
