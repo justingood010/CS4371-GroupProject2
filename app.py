@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), 'src'
 from monthlyOutlook import calculate_monthly_metrics, get_top_and_bottom_lists
 from hotelSearch import search_hotels
 from placesToVisit import build_task8
+from bestMonths import best_months
 from llm_utils import call_groq  
 
 from dotenv import load_dotenv
@@ -74,6 +75,20 @@ def get_cached_attractions(month, budget):
     results = build_task8(month, budget, with_summary=True)
     return results
 
+@st.cache_data(show_spinner=False)
+def get_cached_best_months():
+    # Adjust path if your temperature CSV is located elsewhere
+    temps_path = "data/raw/city_temperature.csv" 
+    if not os.path.exists(temps_path):
+        # Fallback paths based on your bestMonths.py
+        for p in ["data/city_temperature.csv", "city_temperature.csv"]:
+            if os.path.exists(p):
+                temps_path = p
+                break
+                
+    table = best_months(temps_path)
+    return table
+
 # ==========================================
 # 4. LLM PARSING HELPER
 # ==========================================
@@ -83,7 +98,7 @@ def extract_intent(user_prompt):
     You are an API router. Extract the user's intent into a JSON object. 
     Return ONLY valid JSON, no markdown formatting.
     Possible fields:
-    - task: "hotels", "attractions", or "crime_outlook"
+    - task: "hotels", "attractions", "crime_outlook", or "best_months"
     - month: (e.g., "July", "December")
     - budget: (number, nightly hotel budget)
     - check_in: (YYYY-MM-DD format, must be in the future)
@@ -104,7 +119,6 @@ def extract_intent(user_prompt):
 if page == "Map Page":
     st.header("Map View")
     
-    # --- FIX: Added all 12 months to the dropdown ---
     all_months = [
         "January", "February", "March", "April", "May", "June", 
         "July", "August", "September", "October", "November", "December"
@@ -117,27 +131,57 @@ if page == "Map Page":
         with st.spinner("Fetching hotels and attractions (this takes a moment the first time)..."):
             future_date = (date.today() + timedelta(days=30)).isoformat()
             
-            # Use cached functions
+            # Fetch data
             hotels_df, status_msg = get_cached_hotels(future_date, 1, 2, map_budget, map_month)
             task8_results = get_cached_attractions(map_month, map_budget)
             
+            # --- THE FIX: Filter hotels by the slider budget ---
+            hotels_df = hotels_df[hotels_df["cheapest_nightly"] <= map_budget]
+            
             attractions_df = task8_results["top10"]
             
-            # Filter out rows without coordinates so st.map doesn't crash
+            # Filter out missing coordinates
             hotels_df = hotels_df.dropna(subset=["latitude", "longitude"])
             attractions_df = attractions_df.dropna(subset=["latitude", "longitude"])
             
+            # --- MAP RENDERING ---
+            h_map = hotels_df[["latitude", "longitude"]].copy()
+            h_map["color"] = "#FF0000" # Red Hex
+            
+            a_map = attractions_df[["latitude", "longitude"]].copy()
+            a_map["color"] = "#0000FF" # Blue Hex
+            
+            combined_map_df = pd.concat([h_map, a_map], ignore_index=True)
+            combined_map_df["color"] = pd.Categorical(combined_map_df["color"])
+            
             st.write(f"### Map of Top Hotels (Red) and Attractions (Blue) for {map_month}")
-            if not hotels_df.empty:
-                st.map(hotels_df[["latitude", "longitude"]], color="#FF0000")
-            if not attractions_df.empty:
-                st.map(attractions_df[["latitude", "longitude"]], color="#0000FF")
+            
+            if not combined_map_df.empty:
+                st.map(
+                    combined_map_df,
+                    latitude="latitude",
+                    longitude="longitude",
+                    color="color",
+                    size=50
+                )
+                st.markdown("🔴 **Hotels** | 🔵 **Attractions**")
+            else:
+                st.info("No coordinates found to map.")
             
             st.caption("Map credits: OpenStreetMap")
             
+            # --- TABLES BELOW THE MAP ---
+            
+            # 1. Top 10 Places Table
+            st.write(f"### Top 10 Places to Visit for {map_month}")
+            top10_cols = ["rank", "name", "type", "neighbourhood", "cheapest_nightly_within_1km", "score"]
+            available_top10_cols = [c for c in top10_cols if c in attractions_df.columns]
+            st.dataframe(task8_results["top10"][available_top10_cols])
+            
+            # 2. Top 5 Neighbourhoods Table
             st.write(f"### Top 5 Neighbourhoods for {map_month}")
             st.dataframe(task8_results["top5"][["neighbourhood", "score", "hotels_in_budget", "avg_incidents_month"]])
-            
+
 # ==========================================
 # 6. CHAT PAGE LOGIC
 # ==========================================
@@ -152,7 +196,7 @@ elif page == "Chat Page":
                 st.dataframe(msg["data_table"])
 
     # Chat input
-    if prompt := st.chat_input("Ask me about hotels, crime stats, or attractions in Chicago..."):
+    if prompt := st.chat_input("Ask me about hotels, crime stats, attractions, or the best months to visit..."):
         st.session_state.messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
@@ -170,7 +214,7 @@ elif page == "Chat Page":
                 task = intent.get("task")
                 month = intent.get("month")
                 
-                # Check for missing required fields (The "Ask when unsure" requirement)
+                # Check for missing required fields
                 if task == "hotels" and ("check_in" not in intent or "budget" not in intent):
                     msg = "I can help find hotels! Could you please tell me your **check-in date** (YYYY-MM-DD) and your **nightly budget**?"
                     st.markdown(msg)
@@ -198,10 +242,8 @@ elif page == "Chat Page":
                             budget = float(intent["budget"])
                             nights = int(intent.get("nights", 1))
                             
-                            # Call cached function
                             table, status_msg = get_cached_hotels(intent["check_in"], nights, 2, budget, month)
                             
-                            # Filter strictly by budget
                             in_budget_table = table[table["cheapest_nightly"] <= budget].sort_values("cheapest_nightly")
                             
                             if in_budget_table.empty:
@@ -216,6 +258,23 @@ elif page == "Chat Page":
                                 display_cols = ["hotel", "neighbourhood", "cheapest_site", "cheapest_nightly", "total_stay"]
                                 st.dataframe(in_budget_table[display_cols].head(10))
                                 st.session_state.messages.append({"role": "assistant", "content": msg, "data_table": in_budget_table[display_cols].head(10)})
+
+                        # TASK 6: Best Months
+                        elif task == "best_months":
+                            table = get_cached_best_months()
+                            top3 = table[table["recommended"] == True]
+                            
+                            msg = "Based on a combination of comfortable weather and lower reported incident totals, here are the best months to visit Chicago:"
+                            st.markdown(msg)
+                            
+                            display_cols = ["rank", "month_name", "avg_temp_f", "avg_city_incidents", "score"]
+                            st.dataframe(top3[display_cols])
+                            
+                            st.session_state.messages.append({
+                                "role": "assistant", 
+                                "content": msg, 
+                                "data_table": top3[display_cols]
+                            })
 
                         # TASK 8: Attractions
                         elif task == "attractions" and month:
@@ -237,7 +296,7 @@ elif page == "Chat Page":
                             
                         else:
                             # Out-of-scope response
-                            msg = "I'm not sure how to answer that. I can help with **hotels**, **attractions**, or a **crime outlook** for a specific month in Chicago."
+                            msg = "I'm not sure how to answer that. I can help with **hotels**, **attractions**, a **crime outlook** for a specific month, or the **best months to visit**."
                             st.markdown(msg)
                             st.session_state.messages.append({"role": "assistant", "content": msg})
                             
