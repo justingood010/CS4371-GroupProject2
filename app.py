@@ -283,23 +283,52 @@ elif page == "Chat Page":
                             df = pd.read_parquet(PROCESSED_DATA)
                             month_num = pd.to_datetime(month, format='%B').month
                             metrics = calculate_monthly_metrics(df, month_num)
+
+                            # Map community area numbers to names using the geojson file
+                            geojson_path = "data/raw/community_areas.geojson"
+                            try:
+                                with open(geojson_path, "r") as f:
+                                    geojson_data = json.load(f)
+                                
+                                area_map = {}
+                                for feature in geojson_data["features"]:
+                                    props = feature["properties"]
+                                    
+                                    # Get the number and name
+                                    num = props.get("area_num_1")
+                                    name = props.get("community")
+                                    
+                                    if num is not None and name is not None:
+                                        # Convert to int, then string to guarantee exact match
+                                        area_map[str(int(num))] = name.title()
+                                
+                                # Convert the pandas column to string, removing the '.0'
+                                metrics['community_area'] = metrics['community_area'].astype(float).astype(int).astype(str)
+                                
+                                # Apply the map
+                                metrics['community_area'] = metrics['community_area'].map(area_map).fillna(metrics['community_area'])
+                                
+                            except Exception as e:
+                                st.error(f"Failed to map names! Error: {e}")
+                                print(f"Failed to map names! Error: {e}")
                             
-                            # 1. Get the full metrics table (which has all the real numbers, no N/As)
+                            # 1. Get the full metrics table
                             full_metrics = metrics.copy()
                             
-                            # 2. Extract the top 5 and bottom 5 community areas based on avg_incidents
+                            # 2. Extract the top 5 and bottom 5
                             top5_areas = full_metrics.nlargest(5, 'avg_incidents')['community_area'].tolist()
                             bottom5_areas = full_metrics.nsmallest(5, 'avg_incidents')['community_area'].tolist()
                             
-                            # 3. Filter the full metrics table for our top and bottom lists
+                            # 3. Filter the full metrics table
                             top_display = full_metrics[full_metrics['community_area'].isin(top5_areas)].sort_values('avg_incidents', ascending=False)
                             bottom_display = full_metrics[full_metrics['community_area'].isin(bottom5_areas)].sort_values('avg_incidents', ascending=True)
                             
                             msg = f"Here is the reported incident outlook for {month}."
                             st.markdown(msg)
                             
+                            # We use "Neighbourhood" for the header, and title-case the names
                             rename_dict = {
-                                "community_area": "Community Area",
+                                "community_area": "Neighbourhood",
                                 "avg_incidents": "Avg Incidents",
                                 "seasonal_change_ratio": "Seasonal Ratio",
                                 "person_share_pct": "Person Share (%)",
