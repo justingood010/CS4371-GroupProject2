@@ -34,7 +34,6 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # 2. DATA PROCESSING FUNCTIONS
 def calculate_monthly_metrics(df, month_int):
-    df = df[df['community_area'] != 0]
     all_areas = df['community_area'].unique()
     df_filtered = df[df['month'] == month_int]
     city_total_month = df_filtered['total_incidents'].sum()
@@ -102,7 +101,6 @@ def main(month_name):
     # Convert to list of dictionaries
     llm_input_data = combined_df.to_dict(orient='records')
     
-    # --- USE THE HELPER HERE ---
     # Define the task text that the helper will append the JSON to
     task_text = (
         f"Write a short, traveler-friendly summary of the Chicago neighborhood incident data for {month_name}. "
