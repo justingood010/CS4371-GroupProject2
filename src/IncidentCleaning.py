@@ -64,6 +64,7 @@ log_and_print(f"After removing missing dates: {date_count} (Removed: {dedup_coun
 
 # 1c. Remove missing neighborhood (community_area) & invalid coordinates
 df_neigh = df_date.dropna(subset=["community_area"])
+df_neigh = df_neigh[df_neigh["community_area"] != 0]
 
 # Filter for Chicago's bounding box
 df_clean = df_neigh.filter(
