@@ -32,8 +32,9 @@ PROCESSED_DATA = "data/processed/neighbourhood_month.parquet"
 OUTPUT_DIR = "outputs"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# 2. DATA PROCESSING FUNCTIONS (Keep these exactly as they are)
+# 2. DATA PROCESSING FUNCTIONS
 def calculate_monthly_metrics(df, month_int):
+    df = df[df['community_area'] != 0]
     all_areas = df['community_area'].unique()
     df_filtered = df[df['month'] == month_int]
     city_total_month = df_filtered['total_incidents'].sum()
